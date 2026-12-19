@@ -25,6 +25,9 @@ window.XlsxZip = (() => {
       entries.set(name,{name,method,time,date,sum,raw,data:b.subarray(start,start+size),attrs:u32(v,p+38)});
       p+=46+n+x+c;
     }
+    return archive(entries);
+  }
+  function archive(entries){
     async function get(name){
       const e=entries.get(name);if(!e)throw Error("Parte ausente na planilha: "+name);
       let bytes=e.data;
@@ -33,6 +36,7 @@ window.XlsxZip = (() => {
       return dec.decode(bytes);
     }
     function set(name,text){const data=enc.encode(text),e=entries.get(name);if(!e)throw Error("Parte inexistente: "+name);Object.assign(e,{method:0,data,raw:data.length,sum:crc(data)});}
+    function add(name,text){if(entries.has(name)||entries.size>=65534)throw Error("Não é possível adicionar a parte: "+name);const data=enc.encode(text);entries.set(name,{name,method:0,time:0,date:33,sum:crc(data),raw:data.length,data,attrs:0});}
     function finish(){
       let pos=0,centralSize=0;const parts=[],centrals=[];
       for(const e of entries.values()){
@@ -44,7 +48,7 @@ window.XlsxZip = (() => {
       const tail=new Uint8Array(22),tv=view(tail);w32(tv,0,sig.end);w16(tv,8,entries.size);w16(tv,10,entries.size);w32(tv,12,centralSize);w32(tv,16,pos);
       return new Blob([...parts,...centrals,tail],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     }
-    return {get,set,finish,has:n=>entries.has(n)};
+    return {get,set,add,finish,has:n=>entries.has(n)};
   }
-  return {open};
+  return {open,create:()=>archive(new Map())};
 })();

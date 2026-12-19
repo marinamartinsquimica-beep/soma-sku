@@ -181,6 +181,7 @@ window.SomaSKU = (() => {
       }
       return [...sums.values()].sort((a,b)=>(a.order-b.order)||a.label.localeCompare(b.label,"pt-BR")).map(({label,total})=>({label,total}));
     }
+    await SkuWorkbook.strip(zip);
     return {blob:zip.finish(),groups:groups.map(g=>({code:g.code,item:g.item,total:g.total,posturas:postureTotals(g)})),total,already,details:groups.reduce((n,g)=>n+g.details.length,0)};
   }
   return {process};

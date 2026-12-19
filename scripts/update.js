@@ -19,7 +19,7 @@
   }
   button.addEventListener("click",()=>{
     if(!latest)return;
-    if(document.getElementById("arquivo").files.length&&!confirm("A atualização recarregará a página. Baixe o Excel antes, caso ainda não tenha salvo. Atualizar agora?"))return;
+    if((document.getElementById("arquivo").files.length||document.getElementById("arquivoFluxo")?.files.length)&&!confirm("A atualização recarregará a página. Baixe o Excel antes, caso ainda não tenha salvo. Atualizar agora?"))return;
     button.disabled=true;
     const target=new URL(location.href);target.searchParams.set("v",latest.replace(/^v/,""));target.searchParams.set("_",String(Date.now()));location.replace(target.href);
   });

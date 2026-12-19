@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Soma SKU | Sala de Ovos</title>
-<meta name="app-version" content="1.0.2">
-<link rel="stylesheet" href="style.css?v=1.0.2">
+<meta name="app-version" content="1.1.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 </head>
 <body>
 <section class="hero-shell">
   <div class="hero-top">
     <div><div class="hero-logo hero-wordmark" aria-label="Raiar Orgânicos"><strong>Raiar</strong><span>ORGÂNICOS</span></div></div>
     <div class="hero-ident">Sala de ovos - Soma SKU</div>
-    <div class="hero-version">v1.0.2</div>
+    <div class="hero-version">v1.1.0</div>
   </div>
   <div class="hero-main"><div class="hero-kicker">Controle de Estoque</div><h1 class="hero-title">Soma SKU</h1></div>
   <div class="hero-wave"></div>
 </section>
 <main class="wrap">
+  <div class="tabs" role="tablist" aria-label="Tipo de soma">
+    <button id="tabResumo" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="paneResumo">SOMA SKU</button>
+    <button id="tabFluxo" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="paneFluxo">SOMA POR FLUXO LOGÍSTICO</button>
+  </div>
+  <section id="paneResumo" role="tabpanel" aria-labelledby="tabResumo">
   <section class="card">
     <h2><label for="arquivo">Planilha Excel</label></h2>
     <div class="filebox">
@@ -40,9 +45,27 @@
       <div class="scroll"><table><thead><tr><th>Cód.Item</th><th>Item</th><th>Qtd. Cxs</th></tr></thead><tbody id="linhas"></tbody></table></div>
     </div>
   </section>
+  </section>
+  <section id="paneFluxo" role="tabpanel" aria-labelledby="tabFluxo" hidden>
+    <section class="card">
+      <h2><label for="arquivoFluxo">Planilha Excel · aba Paripassu</label></h2>
+      <div class="filebox"><input id="arquivoFluxo" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div id="nomeFluxo" class="filename">Nenhum arquivo selecionado.</div></div>
+    </section>
+    <div class="actions"><button id="processarFluxo" class="primary" disabled>Gerar soma por fluxo</button><a id="downloadFluxo" class="success" aria-disabled="true" tabindex="-1" download>Baixar todos os fluxos</a><button id="limparFluxo" class="secondary" type="button">Limpar</button></div>
+    <div id="statusFluxo" class="status" role="status" aria-live="polite">Selecione a planilha para começar.</div>
+    <section id="resultadoFluxo" hidden>
+      <div class="metrics flux-metrics">
+        <div class="metric"><div class="label">Fluxos logísticos</div><div id="qtdFluxos" class="value">—</div></div>
+        <div class="metric"><div class="label">SKUs distintos</div><div id="skusFluxo" class="value">—</div></div>
+        <div class="metric"><div class="label">Total de caixas</div><div id="totalFluxo" class="value">—</div></div>
+        <div class="metric"><div class="label">Linhas de detalhe</div><div id="detalhesFluxo" class="value">—</div></div>
+      </div>
+      <div id="listaFluxos" aria-label="Conferência por fluxo logístico"></div>
+    </section>
+  </section>
   <p class="privacy">Processamento local no navegador. O arquivo original é preservado.</p>
 </main>
-<footer class="raiar-footer">© Raiar Orgânicos S.A. · Uso interno · Sala de ovos - Soma SKU · v1.0.2 · Criado por Marina Martins Costa</footer>
+<footer class="raiar-footer">© Raiar Orgânicos S.A. · Uso interno · Sala de ovos - Soma SKU · v1.1.0 · Criado por Marina Martins Costa</footer>
 <div id="avisoAtualizacao" class="update-banner" role="status" aria-live="polite" hidden><div><strong>Nova versão disponível</strong><span>Atualize para usar a versão mais recente.</span></div><button id="atualizarAgora" type="button">Atualizar agora</button></div>
-<script src="scripts/zip.js?v=1.0.2"></script><script src="scripts/build.js?v=1.0.2"></script><script src="scripts/app.js?v=1.0.2"></script><script src="scripts/update.js?v=1.0.2"></script>
+<script src="scripts/zip.js?v=1.1.0"></script><script src="scripts/export.js?v=1.1.0"></script><script src="scripts/build.js?v=1.1.0"></script><script src="scripts/app.js?v=1.1.0"></script><script src="scripts/flow.js?v=1.1.0"></script><script src="scripts/flow-ui.js?v=1.1.0"></script><script src="scripts/update.js?v=1.1.0"></script>
 </body></html>
