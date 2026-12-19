@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soma SKU | Sala de Ovos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header><div class="brand">SALA DE OVOS</div><h1>Soma SKU</h1><p>Subtotais por código de item e total geral de caixas na aba Resumo.</p></header>
+  <section class="panel">
+    <label for="arquivo" class="upload"><span class="upload-icon" aria-hidden="true">↑</span><strong>Selecionar planilha Excel</strong><span id="nome">Formato .xlsx</span></label>
+    <input id="arquivo" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <button id="processar" disabled>Gerar planilha com somas</button>
+    <p id="status" role="status" aria-live="polite">Selecione a planilha para começar.</p>
+  </section>
+  <section id="resultado" class="panel" hidden>
+    <h2>Resultado</h2>
+    <div class="metrics"><div><span>SKUs</span><strong id="skus">—</strong></div><div><span>Total de caixas</span><strong id="total">—</strong></div><div><span>Linhas de detalhe</span><strong id="detalhes">—</strong></div></div>
+    <div class="scroll"><table><thead><tr><th>Cód.Item</th><th>Item</th><th>Qtd. Cxs</th></tr></thead><tbody id="linhas"></tbody></table></div>
+    <a id="download" class="button" download>Baixar Excel</a>
+  </section>
+  <footer>Processamento local no navegador. O arquivo original é preservado.</footer>
+</main>
+<script src="scripts/zip.js"></script><script src="scripts/build.js"></script><script src="scripts/app.js"></script>
+</body></html>
