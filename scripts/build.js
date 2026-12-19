@@ -153,7 +153,35 @@ window.SomaSKU = (() => {
     if(groups.length!==seen.size||groups.some(g=>nr(g.sub)+1!==nr(g.details[0])||!sumFormula(formula(entry(g.sub,cq))))||formula(entry(gr,cq))!==gf||value(entry(gr,cq))!==total)throw Error("Verificação de subtotais não passou.");
     zip.set(sheetPath,serialize(ws));if(styleChanged)zip.set(stylesPath,serialize(styles));
     const calc=child(wb.documentElement,"calcPr");if(calc){calc.setAttribute("calcMode","auto");calc.setAttribute("fullCalcOnLoad","1");calc.setAttribute("forceFullCalc","1");zip.set("xl/workbook.xml",serialize(wb));}
-    return {blob:zip.finish(),groups:groups.map(g=>({code:g.code,item:g.item,total:g.total})),total,already,details:groups.reduce((n,g)=>n+g.details.length,0)};
+    // Resumo de consulta: usa apenas as linhas de detalhe já validadas, sem modificar o Excel.
+    const date1904=["1","true"].includes(child(wb.documentElement,"workbookPr")?.getAttribute("date1904"));
+    const dateLabel=(year,month,day)=>[String(day).padStart(2,"0"),String(month).padStart(2,"0"),String(year).padStart(4,"0")].join("/");
+    function posture(raw){
+      if(raw===""||raw==null)return {label:"Sem postura informada",order:Infinity};
+      if(typeof raw==="number"&&Number.isFinite(raw)&&raw>=0&&raw<2958466){
+        const serial=Math.floor(raw),base=date1904?Date.UTC(1904,0,1):Date.UTC(1899,11,serial<60?31:30);
+        if(!date1904&&serial===60)return {label:"29/02/1900",order:19000229};
+        const d=new Date(base+serial*86400000),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,day=d.getUTCDate();
+        if(y<=9999)return {label:dateLabel(y,m,day),order:y*10000+m*100+day};
+      }
+      const label=normalize(raw);
+      if(!label)return {label:"Sem postura informada",order:Infinity};
+      const br=label.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s|$)/),iso=label.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]|$)/);
+      if(br||iso){
+        const [y,m,d]=(br?[br[3],br[2],br[1]]:[iso[1],iso[2],iso[3]]).map(Number);
+        if(m>=1&&m<=12&&d>=1&&d<=31)return {label:dateLabel(y,m,d),order:y*10000+m*100+d};
+      }
+      return {label,order:Infinity};
+    }
+    function postureTotals(g){
+      const sums=new Map();
+      for(const r of g.details){
+        const p=posture(value(entry(r,cl))),quantity=value(entry(r,cq));
+        const old=sums.get(p.label);if(old)old.total+=quantity;else sums.set(p.label,{...p,total:quantity});
+      }
+      return [...sums.values()].sort((a,b)=>(a.order-b.order)||a.label.localeCompare(b.label,"pt-BR")).map(({label,total})=>({label,total}));
+    }
+    return {blob:zip.finish(),groups:groups.map(g=>({code:g.code,item:g.item,total:g.total,posturas:postureTotals(g)})),total,already,details:groups.reduce((n,g)=>n+g.details.length,0)};
   }
   return {process};
 })();

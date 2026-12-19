@@ -26,3 +26,11 @@ button:focus-visible,.actions a:focus-visible,input:focus-visible{outline:3px so
 @media(max-width:560px){.hero-shell{min-height:340px}.hero-top{grid-template-columns:1fr;justify-items:center;padding-top:12px}.hero-logo{width:125px;max-height:46px}.hero-ident{padding:0;font-size:11px;letter-spacing:3px}.hero-title{font-size:34px}.hero-kicker{font-size:12px;letter-spacing:4px}.hero-main{padding:50px 16px 75px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:last-child{grid-column:1/-1}.actions button,.actions a{width:100%}.card{padding:20px}.filebox{padding:15px}}
 
 .hero-wordmark{color:#fff;line-height:1.02;letter-spacing:-1px;text-align:left}.hero-wordmark strong{display:block;font-size:28px;font-weight:800}.hero-wordmark span{display:block;font-size:10px;font-weight:700;letter-spacing:3px;margin-top:4px}@media(max-width:560px){.hero-wordmark{text-align:center}.hero-wordmark strong{font-size:24px}.hero-wordmark span{font-size:9px;letter-spacing:2px}}
+
+/* Consulta recolhível, integrada à tabela existente. */
+.sku-row{cursor:pointer}.sku-row:hover,.sku-row.expanded{background:#f0f7fa}
+.sku-toggle{display:inline-flex;align-items:center;gap:7px;padding:5px 4px;background:transparent;color:var(--navy);border-radius:4px;font-size:12px;font-weight:800;text-align:left;white-space:nowrap}.sku-arrow{font-size:16px;line-height:1;width:12px;display:inline-block}
+.sku-detail>td{padding:8px 18px 14px;background:#f0f7fa;text-align:left!important}
+.postura-box{border-left:4px solid var(--cyan);border-radius:6px;background:#fff;padding:2px 12px}
+.postura-table{min-width:0;width:100%;table-layout:auto}.postura-table th{position:static;background:#fff}.postura-table tr:last-child td{border-bottom:0}
+.update-banner{position:fixed;right:18px;bottom:18px;z-index:1001;display:flex;align-items:center;gap:15px;flex-wrap:wrap;max-width:min(460px,calc(100vw - 36px));padding:17px 19px;background:#fff;border:2px solid var(--cyan);border-radius:16px;box-shadow:0 12px 36px rgba(28,61,85,.3);color:var(--navy)}.update-banner strong{display:block}.update-banner span{display:block;margin-top:3px;color:#607487;font-size:13px}.update-banner button{white-space:nowrap;background:var(--ok);color:#fff;border:0;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer}.update-banner button:disabled{opacity:.65;cursor:wait}
