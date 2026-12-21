@@ -1,11 +1,11 @@
 "use strict";
 (()=>{
   const $=id=>document.getElementById(id),file=$("arquivoFluxo"),processBtn=$("processarFluxo"),status=$("statusFluxo"),result=$("resultadoFluxo"),download=$("downloadFluxo"),clear=$("limparFluxo");
-  let url=null;const flowUrls=new Map();
-  function tab(mode){const isFlow=mode==="fluxo";for(const [id,active] of [["tabResumo",!isFlow],["tabFluxo",isFlow]]){const b=$(id);b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));} $("paneResumo").hidden=isFlow;$("paneFluxo").hidden=!isFlow;}
-  $("tabResumo").addEventListener("click",()=>tab("resumo"));$("tabFluxo").addEventListener("click",()=>tab("fluxo"));
+  let url=null,expUrl=null;const flowUrls=new Map(),expDownload=$("downloadExpedicao"),expResult=$("resultadoExpedicao");
+  function tab(mode){const isFlow=mode==="fluxo";for(const [id,active] of [["tabFluxo",isFlow],["tabExpedicao",!isFlow]]){const b=$(id);b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));} $("paneFluxo").hidden=!isFlow;$("paneExpedicao").hidden=isFlow;download.hidden=!isFlow;expDownload.hidden=isFlow;}
+  $("tabFluxo").addEventListener("click",()=>tab("fluxo"));$("tabExpedicao").addEventListener("click",()=>tab("expedicao"));
   const fmt=n=>n.toLocaleString("pt-BR");
-  function reset(){for(const u of flowUrls.values())URL.revokeObjectURL(u);flowUrls.clear();if(url)URL.revokeObjectURL(url);url=null;download.removeAttribute("href");download.setAttribute("aria-disabled","true");download.tabIndex=-1;result.hidden=true;$("listaFluxos").replaceChildren();}
+  function reset(){for(const u of flowUrls.values())URL.revokeObjectURL(u);flowUrls.clear();if(url)URL.revokeObjectURL(url);url=null;download.removeAttribute("href");download.setAttribute("aria-disabled","true");download.tabIndex=-1;result.hidden=true;$("listaFluxos").replaceChildren();if(expUrl)URL.revokeObjectURL(expUrl);expUrl=null;expDownload.removeAttribute("href");expDownload.setAttribute("aria-disabled","true");expDownload.tabIndex=-1;expResult.hidden=true;$("linhasExpedicao").replaceChildren();}
   function el(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text!==undefined)e.textContent=text;return e;}
   function tableHeader(table,labels){const head=el("thead"),row=el("tr");for(const label of labels){const th=el("th","",label);th.scope="col";row.append(th);}head.append(row);const body=el("tbody");table.append(head,body);return body;}
   function skuRows(g,flowIndex,i){
@@ -30,7 +30,10 @@
       if(!/\.xlsx$/i.test(f.name))throw Error("Selecione um arquivo .xlsx.");if(f.size>60*1024*1024)throw Error("Arquivo acima de 60 MB.");
       const r=await SomaFluxo.process(await f.arrayBuffer());$("qtdFluxos").textContent=fmt(r.flows.length);$("skusFluxo").textContent=fmt(r.skus);$("totalFluxo").textContent=fmt(r.total);$("detalhesFluxo").textContent=fmt(r.details);$("listaFluxos").replaceChildren(...r.flows.map((flow,i)=>flowCard(flow,i,r.exportFlow,f.name.replace(/\.xlsx$/i,"").replace(/_soma_por_fluxo$/i,""))));
       url=URL.createObjectURL(r.blob);download.href=url;download.setAttribute("aria-disabled","false");download.tabIndex=0;download.download=f.name.replace(/\.xlsx$/i,"").replace(/_soma_por_fluxo$/i,"")+"_soma_por_fluxo.xlsx";
-      result.hidden=false;status.textContent="Planilha processada com sucesso. Aba "+r.sheetName+(r.replaced?" atualizada.":" criada.")+" Baixe o Excel.";
+      const e=r.expedicao;$("skusExpedicao").textContent=fmt(e.skus.length);$("totalExpedicao").textContent=fmt(e.total);$("rodapeExpedicao").textContent=fmt(e.total);
+      $("linhasExpedicao").replaceChildren(...e.skus.map(s=>{const tr=el("tr");tr.append(el("td","",String(s.code)),el("td","",String(s.item)),el("td","",fmt(s.total)));return tr;}));
+      expUrl=URL.createObjectURL(r.exportExpedicao());expDownload.href=expUrl;expDownload.setAttribute("aria-disabled","false");expDownload.tabIndex=0;expDownload.download=f.name.replace(/\.xlsx$/i,"").replace(/_soma_por_fluxo$/i,"")+"_total_expedicao.xlsx";
+      expResult.hidden=false;result.hidden=false;status.textContent="Planilha processada. Soma por fluxo e Total Expedição disponíveis.";
     }catch(e){status.className="error";status.textContent=e.message||"Não foi possível processar a aba Paripassu.";console.error(e);}finally{file.disabled=false;clear.disabled=false;processBtn.disabled=false;}
   });
   clear.addEventListener("click",()=>{reset();file.value="";$("nomeFluxo").textContent="Nenhum arquivo selecionado.";processBtn.disabled=true;status.className="";status.textContent="Selecione a planilha para começar.";});

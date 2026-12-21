@@ -52,15 +52,46 @@ window.SomaFluxo=(()=>{
     row(["","","TOTAL",total,""],st.grand,st.grandNum,sumRefs(flowRefs),st.detail);
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="'+NS+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:E'+rn+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="65" customWidth="1"/><col min="3" max="3" width="24" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="13" customWidth="1"/></cols><sheetData>'+rows.join("")+'</sheetData><mergeCells count="'+merges.length+'">'+merges.map(r=>'<mergeCell ref="'+r+'"/>').join("")+'</mergeCells><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
   }
+  // Consolidação de todos os fluxos, sem desdobramento por postura ou movimento.
+  function totalExpedicao(flows,total){
+    const bySku=new Map();
+    for(const flow of flows)for(const s of flow.skus){
+      const key=norm(s.code);let sku=bySku.get(key);
+      if(!sku){sku={code:s.code,item:s.item,total:0};bySku.set(key,sku);}
+      else if(!norm(sku.item)&&norm(s.item))sku.item=s.item;
+      sku.total=safeSum(sku.total,s.total);
+    }
+    const skus=[...bySku.values()].sort((a,b)=>String(a.code).localeCompare(String(b.code),"pt-BR",{numeric:true}));
+    if(skus.reduce((n,s)=>safeSum(n,s.total),0)!==total)throw Error("A conferência do Total Expedição não passou.");
+    return {skus,total};
+  }
+  function worksheetExpedicao(exp,st){
+    const rows=[];let rn=0;
+    function cell(i,value,style,formula){
+      const r=letter(i)+rn,s=' s="'+style+'"';
+      if(formula)return '<c r="'+r+'"'+s+'><f>'+esc(formula)+'</f><v>'+value+'</v></c>';
+      if(typeof value==="number")return '<c r="'+r+'"'+s+'><v>'+value+'</v></c>';
+      if(value===""||value==null)return '<c r="'+r+'"'+s+'/>';
+      return '<c r="'+r+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+esc(value)+'</t></is></c>';
+    }
+    function row(values,style,numStyle,formula,blankStyle=style){
+      rn++;rows.push('<row r="'+rn+'" spans="1:4">'+values.map((v,i)=>cell(i+1,v,i===3?blankStyle:i===2&&numStyle!==undefined?numStyle:style,i===2?formula:null)).join("")+'</row>');
+    }
+    row(["Total Expedição","","",""],st.title);
+    row(["Cód.Item","Item","Qtd. Cxs",""],st.title);
+    for(const sku of exp.skus)row([sku.code,sku.item,sku.total,""],st.sku,st.skuNum,null,st.detail);
+    row(["","TOTAL GERAL",exp.total,""],st.grand,st.grandNum,"SUM(C3:C"+(rn)+")",st.detail);
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="'+NS+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:D'+rn+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="13" customWidth="1"/><col min="2" max="2" width="65" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="13" customWidth="1"/></cols><sheetData>'+rows.join("")+'</sheetData><mergeCells count="1"><mergeCell ref="A1:D1"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  }
   // Um arquivo independente por fluxo: somente sua consolidação, sem dados de outros fluxos.
-  function individual(flow,st,styles){
+  function individual(flow,st,styles,expedition=false){
     const zip=XlsxZip.create(),declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     zip.add("[Content_Types].xml",declaration+'<Types xmlns="'+CTNS+'"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
     zip.add("_rels/.rels",declaration+'<Relationships xmlns="'+RELNS+'"><Relationship Id="rId1" Type="'+RNS+'/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-    zip.add("xl/workbook.xml",declaration+'<workbook xmlns="'+NS+'" xmlns:r="'+RNS+'"><bookViews><workbookView/></bookViews><sheets><sheet name="Soma por Fluxo" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>');
+    zip.add("xl/workbook.xml",declaration+'<workbook xmlns="'+NS+'" xmlns:r="'+RNS+'"><bookViews><workbookView/></bookViews><sheets><sheet name="'+(expedition?"Total Expedição":"Soma por Fluxo")+'" sheetId="1" r:id="rId1"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>');
     zip.add("xl/_rels/workbook.xml.rels",declaration+'<Relationships xmlns="'+RELNS+'"><Relationship Id="rId1" Type="'+RNS+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+RNS+'/styles" Target="styles.xml"/></Relationships>');
     zip.add("xl/styles.xml",styles);
-    zip.add("xl/worksheets/sheet1.xml",worksheet([flow],flow.total,st,true));
+    zip.add("xl/worksheets/sheet1.xml",expedition?worksheetExpedicao(flow,st):worksheet([flow],flow.total,st,true));
     return zip.finish();
   }
   async function writeSheet(zip,c,content){
@@ -113,8 +144,8 @@ window.SomaFluxo=(()=>{
     if(!details)throw Error("Nenhuma linha de dados encontrada na aba Paripassu.");
     const result=[...flows.values()].map(f=>({...f,movementDates:[...f.movementDates.values()],skus:[...f.skus.values()].sort((a,b)=>String(a.code).localeCompare(String(b.code),"pt-BR",{numeric:true})).map(s=>({...s,posturas:[...s.posturas.values()].sort((a,b)=>(a.order-b.order)||a.label.localeCompare(b.label,"pt-BR")).map(({label,total})=>({label,total}))}))}));
     if(result.some(f=>f.skus.reduce((n,s)=>n+s.total,0)!==f.total||f.skus.some(s=>s.posturas.reduce((n,p)=>n+p.total,0)!==s.total))||result.reduce((n,f)=>n+f.total,0)!==total)throw Error("A conferência dos subtotais por fluxo não passou.");
-    const {st,xml}=await stylesFor(zip,ctx),out=await writeSheet(zip,ctx,worksheet(result,total,st));await U.strip(zip);
-    return {blob:zip.finish(),flows:result,total,details,skus:allCodes.size,combos:result.reduce((n,f)=>n+f.skus.length,0),sheetName:out.name,replaced:out.replaced,exportFlow:index=>{const flow=result[index];if(!flow)throw Error("Fluxo não encontrado.");return individual(flow,st,xml);}};
+    const expedicao=totalExpedicao(result,total),{st,xml}=await stylesFor(zip,ctx),out=await writeSheet(zip,ctx,worksheet(result,total,st));await U.strip(zip);
+    return {blob:zip.finish(),flows:result,total,details,expedicao,exportExpedicao:()=>individual(expedicao,st,xml,true),skus:allCodes.size,combos:result.reduce((n,f)=>n+f.skus.length,0),sheetName:out.name,replaced:out.replaced,exportFlow:index=>{const flow=result[index];if(!flow)throw Error("Fluxo não encontrado.");return individual(flow,st,xml);}};
   }
   return {process};
 })();
