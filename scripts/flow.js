@@ -63,7 +63,7 @@ window.SomaFluxo=(()=>{
     }
     const skus=[...bySku.values()].sort((a,b)=>String(a.code).localeCompare(String(b.code),"pt-BR",{numeric:true}));
     if(skus.reduce((n,s)=>safeSum(n,s.total),0)!==total)throw Error("A conferência do Total Expedição não passou.");
-    return {skus,total};
+    return {skus,total,movementDates:flows.flatMap(f=>f.movementDates)};
   }
   function worksheetExpedicao(exp,st){
     const rows=[];let rn=0;
@@ -77,7 +77,7 @@ window.SomaFluxo=(()=>{
     function row(values,style,numStyle,formula,blankStyle=style){
       rn++;rows.push('<row r="'+rn+'" spans="1:4">'+values.map((v,i)=>cell(i+1,v,i===3?blankStyle:i===2&&numStyle!==undefined?numStyle:style,i===2?formula:null)).join("")+'</row>');
     }
-    row(["Total Expedição","","",""],st.title);
+    row(["Total Expedição - "+movementLabel(exp.movementDates),"","",""],st.title);
     row(["Cód.Item","Item","Qtd. Cxs",""],st.title);
     for(const sku of exp.skus)row([sku.code,sku.item,sku.total,""],st.sku,st.skuNum,null,st.detail);
     row(["","TOTAL GERAL",exp.total,""],st.grand,st.grandNum,"SUM(C3:C"+(rn)+")",st.detail);
